@@ -1,0 +1,904 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>نبرد هیولاهای کسر</title>
+
+<style>
+
+*{
+box-sizing:border-box;
+}
+
+body{
+margin:0;
+font-family:tahoma;
+background:#87ceeb;
+text-align:center;
+}
+
+
+.game{
+
+width:92%;
+max-width:450px;
+
+margin:20px auto;
+
+background:white;
+
+border-radius:25px;
+
+padding:20px;
+
+box-shadow:0 0 15px #777;
+
+}
+
+
+h1{
+font-size:30px;
+}
+
+
+h2{
+font-size:24px;
+}
+
+
+p{
+font-size:20px;
+}
+
+
+
+input{
+
+width:90%;
+
+padding:14px;
+
+font-size:22px;
+
+border-radius:15px;
+
+border:2px solid #aaa;
+
+text-align:center;
+
+}
+
+
+
+button{
+
+width:90%;
+
+padding:15px;
+
+margin:7px;
+
+border:none;
+
+border-radius:18px;
+
+background:#ffc400;
+
+font-size:25px;
+
+}
+
+
+
+.characters{
+
+display:flex;
+
+justify-content:space-around;
+
+align-items:center;
+
+}
+
+
+
+.emoji-character{
+
+font-size:70px;
+
+height:80px;
+
+display:flex;
+
+align-items:center;
+
+justify-content:center;
+
+}
+
+
+
+.character-name{
+
+font-size:18px;
+
+font-weight:bold;
+
+}
+
+
+
+.bar{
+
+width:120px;
+
+height:15px;
+
+background:#ddd;
+
+border-radius:20px;
+
+overflow:hidden;
+
+margin:auto;
+
+}
+
+
+
+.health{
+
+height:100%;
+
+width:100%;
+
+background:red;
+
+transition:.5s;
+
+}
+
+
+
+.question{
+
+font-size:32px;
+
+margin:25px;
+
+font-weight:bold;
+
+}
+
+
+
+#message{
+
+font-size:22px;
+
+}
+
+
+
+#gamePage{
+
+display:none;
+
+}
+
+
+
+/* شکل کسر */
+
+.fraction{
+
+display:inline-flex;
+
+flex-direction:column;
+
+vertical-align:middle;
+
+text-align:center;
+
+font-size:35px;
+
+line-height:1;
+
+margin:0 5px;
+
+}
+
+
+
+.fraction .top{
+
+border-bottom:3px solid black;
+
+padding:5px 10px;
+
+}
+
+
+
+.fraction .bottom{
+
+padding:5px 10px;
+
+}
+
+
+
+
+
+.creator{
+
+margin:20px auto;
+
+width:90%;
+
+max-width:300px;
+
+background:#fff3cd;
+
+border:3px solid #ff9800;
+
+padding:10px;
+
+border-radius:15px;
+
+font-size:18px;
+
+font-weight:bold;
+
+}
+
+
+
+.attack{
+
+animation:hit .4s;
+
+}
+
+
+
+@keyframes hit{
+
+0%{
+transform:translateX(0);
+}
+
+25%{
+transform:translateX(-20px);
+}
+
+50%{
+transform:translateX(20px);
+}
+
+75%{
+transform:translateX(-20px);
+}
+
+100%{
+transform:translateX(0);
+}
+
+}
+
+
+</style>
+
+</head>
+
+
+<body>
+<div class="game" id="startPage">
+
+<h1>👾 نبرد هیولاهای کسر</h1>
+
+<p>
+کسرها را ضرب کن و با جواب درست به هیولا حمله کن!
+</p>
+
+<p>
+نام شرکت کننده:
+</p>
+
+<input id="playerName" placeholder="نام شما">
+
+<br>
+
+<button onclick="startGame()">
+شروع بازی 🎮
+</button>
+
+</div>
+
+
+
+
+
+<div class="game" id="gamePage">
+
+
+<h2>
+بازیکن: <span id="nameShow"></span>
+</h2>
+
+
+<h1>
+👾 نبرد هیولاهای کسر
+</h1>
+
+
+
+
+<div class="characters">
+
+
+<div id="hero">
+
+<div class="emoji-character">
+🦸🏻‍♂️
+</div>
+
+<div class="character-name">
+قهرمان
+</div>
+
+
+<div class="bar">
+<div id="playerHP" class="health"></div>
+</div>
+
+
+</div>
+
+
+
+
+<div id="monster">
+
+<div class="emoji-character">
+🧟‍♂️
+</div>
+
+
+<div class="character-name">
+هیولا
+</div>
+
+
+<div class="bar">
+<div id="monsterHP" class="health"></div>
+</div>
+
+
+</div>
+
+
+</div>
+
+
+
+
+<div id="question" class="question"></div>
+
+
+<div id="answers"></div>
+
+
+<div id="message"></div>
+
+
+</div>
+
+
+
+
+
+<div class="creator">
+
+🎮 سازنده بازی
+
+<br>
+
+✨ ابراهیم یعقوبی
+
+</div>
+
+
+
+
+
+<script>
+
+
+let player=100;
+
+let monster=100;
+
+let name="";
+
+
+let usedQuestions=[];
+
+
+
+// ساخت نمایش کسر
+
+function frac(a,b){
+
+return '<span class="fraction"><span class="top">'
++a+
+'</span><span class="bottom">'
++b+
+'</span></span>';
+
+}
+
+
+
+
+
+let questions=[
+
+
+{
+q:frac(1,2)+" × "+frac(1,3)+" = ؟",
+correct:[1,6]
+},
+
+
+{
+q:frac(2,3)+" × "+frac(1,2)+" = ؟",
+correct:[1,3]
+},
+
+
+{
+q:frac(3,4)+" × "+frac(2,3)+" = ؟",
+correct:[1,2]
+},
+
+
+{
+q:frac(1,4)+" × "+frac(2,5)+" = ؟",
+correct:[1,10]
+},
+
+
+{
+q:frac(2,5)+" × "+frac(3,4)+" = ؟",
+correct:[3,10]
+},
+
+
+{
+q:frac(3,8)+" × "+frac(2,3)+" = ؟",
+correct:[1,4]
+},
+
+
+{
+q:frac(4,5)+" × "+frac(1,2)+" = ؟",
+correct:[2,5]
+},
+
+
+{
+q:frac(5,6)+" × "+frac(2,5)+" = ؟",
+correct:[1,3]
+},
+
+
+{
+q:frac(3,7)+" × "+frac(7,9)+" = ؟",
+correct:[1,3]
+},
+
+
+{
+q:frac(4,9)+" × "+frac(3,8)+" = ؟",
+correct:[1,6]
+},
+
+
+{
+q:frac(2,7)+" × "+frac(1,3)+" = ؟",
+correct:[2,21]
+},
+
+
+{
+q:frac(5,8)+" × "+frac(4,5)+" = ؟",
+correct:[1,2]
+},
+
+
+{
+q:frac(7,10)+" × "+frac(2,7)+" = ؟",
+correct:[1,5]
+},
+
+
+{
+q:frac(3,5)+" × "+frac(5,6)+" = ؟",
+correct:[1,2]
+},
+
+
+{
+q:frac(8,9)+" × "+frac(3,4)+" = ؟",
+correct:[2,3]
+}
+
+
+];
+
+
+let current;
+function startGame(){
+
+name=document.getElementById("playerName").value;
+
+
+if(name==""){
+
+alert("لطفاً نام خود را وارد کنید");
+
+return;
+
+}
+
+
+document.getElementById("nameShow").innerHTML=name;
+
+
+document.getElementById("startPage").style.display="none";
+
+
+document.getElementById("gamePage").style.display="block";
+
+
+newQuestion();
+
+}
+
+
+
+
+
+// تبدیل جواب کسر به شکل نمایشی
+
+function showFraction(fr){
+
+return frac(fr[0],fr[1]);
+
+}
+
+
+
+
+function makeAnswers(correct){
+
+
+let wrong=[
+
+[1,2],
+[2,5],
+[3,5],
+[4,7],
+[5,8],
+[2,7],
+[3,4],
+[1,8],
+[5,6],
+[7,9],
+[3,10],
+[4,9],
+[2,11],
+[5,12],
+[7,15],
+[3,8]
+
+];
+
+
+let answers=[correct];
+
+
+
+while(answers.length<4){
+
+
+let x=wrong[Math.floor(Math.random()*wrong.length)];
+
+
+
+let same=false;
+
+
+answers.forEach(function(a){
+
+if(a[0]==x[0] && a[1]==x[1]){
+
+same=true;
+
+}
+
+});
+
+
+
+if(!same){
+
+answers.push(x);
+
+}
+
+
+}
+
+
+
+return answers.sort(()=>Math.random()-0.5);
+
+
+}
+
+
+
+
+
+function newQuestion(){
+
+
+if(usedQuestions.length==questions.length){
+
+
+alert("🎉 همه سوال‌ها تمام شد!");
+
+usedQuestions=[];
+
+
+}
+
+
+
+let index;
+
+
+do{
+
+
+index=Math.floor(Math.random()*questions.length);
+
+
+}
+
+while(usedQuestions.includes(index));
+
+
+
+usedQuestions.push(index);
+
+
+
+current=questions[index];
+
+
+
+document.getElementById("question").innerHTML=current.q;
+
+
+
+let box=document.getElementById("answers");
+
+
+box.innerHTML="";
+
+
+
+let options=makeAnswers(current.correct);
+
+
+
+options.forEach(function(answer){
+
+
+let btn=document.createElement("button");
+
+
+
+btn.innerHTML=showFraction(answer);
+
+
+
+btn.onclick=function(){
+
+checkAnswer(answer);
+
+};
+
+
+
+box.appendChild(btn);
+
+
+});
+
+
+}
+
+
+
+
+
+function hitAnimation(id){
+
+
+let element=document.getElementById(id);
+
+
+element.classList.add("attack");
+
+
+
+setTimeout(function(){
+
+element.classList.remove("attack");
+
+},400);
+
+
+}
+
+
+
+
+
+function checkAnswer(answer){
+
+
+
+if(answer[0]==current.correct[0] && 
+answer[1]==current.correct[1]){
+
+
+
+document.getElementById("message").innerHTML=
+
+"⚔️ آفرین "+name+"! ضربه زدی";
+
+
+
+hitAnimation("hero");
+
+
+
+setTimeout(function(){
+
+
+monster-=25;
+
+
+update();
+
+
+},400);
+
+
+}
+
+else{
+
+
+document.getElementById("message").innerHTML=
+
+"💥 هیولا حمله کرد!";
+
+
+hitAnimation("monster");
+
+
+
+setTimeout(function(){
+
+
+player-=25;
+
+
+update();
+
+
+},400);
+
+
+
+}
+
+
+
+
+
+setTimeout(function(){
+
+
+
+if(monster<=0){
+
+
+alert("🎉 "+name+" برنده شد!");
+
+
+monster=100;
+
+player=100;
+
+
+}
+
+
+
+if(player<=0){
+
+
+alert("😢 شکست خوردی!");
+
+
+monster=100;
+
+player=100;
+
+
+}
+
+
+
+update();
+
+
+newQuestion();
+
+
+
+},700);
+
+
+
+}
+
+
+
+
+
+function update(){
+
+
+document.getElementById("playerHP").style.width=
+
+player+"%";
+
+
+
+document.getElementById("monsterHP").style.width=
+
+monster+"%";
+
+
+}
+
+
+</script>
+
+
+</body>
+
+</html>
